@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🎵 口琴英雄 Harmonica Hero</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Fredoka:wght@400;600;700&display=swap');
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  :root {
+    --lane-red: #ff4757;
+    --lane-blue: #3742fa;
+    --lane-green: #2ed573;
+    --lane-yellow: #ffa502;
+    --lane-red-glow: rgba(255,71,87,0.5);
+    --lane-blue-glow: rgba(55,66,250,0.5);
+    --lane-green-glow: rgba(46,213,115,0.5);
+    --lane-yellow-glow: rgba(255,165,2,0.5);
+    --bg-dark: #0a0a1a;
+    --bg-panel: #12122a;
+    --text-light: #f1f2f6;
+    --text-dim: #a0a0b8;
+    --accent-gold: #ffd32a;
+    --accent-pink: #ff6b81;
+  }
+
+  body {
+    font-family:'Noto Sans TC','Fredoka',sans-serif;
+    background:var(--bg-dark);
+    overflow:hidden;
+    height:100vh; width:100vw;
+    touch-action:manipulation;
+    user-select:none; -webkit-user-select:none;
+  }
+
+  /* ============ START SCREEN ============ */
+  #startScreen {
+    position:fixed; inset:0;
+    background: linear-gradient(160deg, #0a0a1a 0%, #1a1040 50%, #0a0a1a 100%);
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    z-index:100;
+    transition: opacity 0.5s, transform 0.5s;
+  }
+  #startScreen.hidden { opacity:0; pointer-events:none; transform:scale(1.05); }
+
+  .s-title {
+    font-family:'Fredoka',sans-serif;
+    font-size: clamp(2.2rem,7vw,4.5rem);
+    font-weight:700;
+    background: linear-gradient(135deg, var(--lane-red), var(--lane-yellow), var(--lane-green), var(--lane-blue));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    background-clip:text;
+    margin-bottom:0.1em;
+    animation: titlePulse 3s ease-in-out infinite;
+  }
+  @keyframes titlePulse {
+    0%,100%{ filter:brightness(1); }
+    50%{ filter:brightness(1.3); }
+  }
+  .s-sub {
+    font-size:clamp(0.9rem,2.5vw,1.3rem);
+    color:var(--text-dim);
+    text-align:center; padding:0 2em; line-height:1.6;
+    margin-bottom:1.8em;
+  }
+
+  /* harmonica preview */
+  .preview-harmonica {
+    display:flex; gap:6px; margin-bottom:2em;
+  }
+  .preview-cell {
+    width: clamp(40px,10vw,65px);
+    height: clamp(55px,14vw,85px);
+    border-radius:10px;
+    position:relative;
+    animation: cellFloat 2s ease-in-out infinite;
+  }
+  .preview-cell:nth-child(1){ background:var(--lane-red); box-shadow:0 0 20px var(--lane-red-glow); animation-delay:0s; }
+  .preview-cell:nth-child(2){ background:var(--lane-blue); box-shadow:0 0 20px var(--lane-blue-glow); animation-delay:0.3s; }
+  .preview-cell:nth-child(3){ background:var(--lane-green); box-shadow:0 0 20px var(--lane-green-glow); animation-delay:0.6s; }
+  .preview-cell:nth-child(4){ background:var(--lane-yellow); box-shadow:0 0 20px var(--lane-yellow-glow); animation-delay:0.9s; }
+  @keyframes cellFloat {
+    0%,100%{ transform:translateY(0); }
+    50%{ transform:translateY(-8px); }
+  }
+  .preview-cell::after {
+    content:'🎵'; position:absolute; top:-30px; left:50%; transform:translateX(-50%);
+    font-size:1.2rem; opacity:0.6;
+  }
+
+  /* settings */
+  .settings {
+    background:rgba(255,255,255,0.04);
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:16px;
+    padding:1.2em 1.5em;
+    width:min(92vw,420px);
+    margin-bottom:1.8em;
+  }
+  .set-row {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0.5em 0;
+  }
+  .set-row + .set-row { border-top:1px solid rgba(255,255,255,0.05); }
+  .set-label { color:var(--text-dim); font-size:0.9rem; }
+  .set-val { color:var(--accent-gold); font-weight:700; font-size:1rem; min-width:5em; text-align:right; }
+  .set-row select, .set-row input[type="range"] {
+    background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.12);
+    color:var(--text-light); border-radius:8px; padding:0.3em 0.5em;
+    font-size:0.9rem; outline:none;
+  }
+  input[type="range"] {
+    -webkit-appearance:none; appearance:none;
+    width:120px; height:6px; border-radius:3px; border:none; padding:0;
+    background:rgba(255,255,255,0.12);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance:none; appearance:none;
+    width:20px; height:20px; border-radius:50%;
+    background:var(--accent-gold); cursor:pointer;
+    box-shadow:0 2px 8px rgba(255,211,42,0.4);
+  }
+  select option { background:#1a1040; }
+
+  .btn-go {
+    font-family:'Fredoka',sans-serif;
+    font-size:clamp(1.2rem,3.5vw,1.8rem);
+    font-weight:700;
+    padding:0.7em 2.8em;
+    border:none; border-radius:60px;
+    background:linear-gradient(135deg, var(--lane-red), var(--accent-pink));
+    color:white; cursor:pointer;
+    box-shadow:0 6px 30px rgba(255,71,87,0.4);
+    letter-spacing:0.05em;
+  }
+  .btn-go:active { transform:scale(0.95); }
+
+  /* ============ GAME AREA ============ */
+  #gameArea {
+    position:fixed; inset:0;
+    background: linear-gradient(180deg, #080818, #0a0a1a 60%, #101030);
+    display:none;
+  }
+  #gameArea.active { display:block; }
+
+  /* HUD */
+  .hud {
+    position:absolute; top:0; left:0; right:0;
+    height:56px;
+    display:flex; justify-content:space-around; align-items:center;
+    background:linear-gradient(180deg, rgba(0,0,0,0.6), transparent);
+    z-index:10; padding:0 10px;
+  }
+  .h-item { text-align:center; }
+  .h-lbl { font-size:0.6rem; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.08em; }
+  .h-val { font-family:'Fredoka',sans-serif; font-size:1.3rem; font-weight:700; color:var(--text-light); }
+  #hScore { color:var(--accent-gold); }
+  #hStreak { color:var(--lane-green); }
+  #hMiss { color:var(--lane-red); }
+
+  .mode-badge {
+    position:absolute; top:60px; left:50%; transform:translateX(-50%);
+    font-size:0.75rem; color:var(--bg-dark);
+    padding:0.2em 0.9em; border-radius:20px;
+    font-weight:700; z-index:10;
+    background:var(--accent-gold);
+  }
+  .mode-badge.stroop { background:var(--accent-pink); color:white; }
+
+  .btn-pause2 {
+    position:absolute; top:8px; right:12px;
+    width:40px; height:40px;
+    background:rgba(255,255,255,0.08);
+    border:none; border-radius:10px;
+    color:var(--text-light); font-size:1.2rem;
+    cursor:pointer; z-index:12;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  /* LANES */
+  #laneContainer {
+    position:absolute;
+    top:56px; bottom:0; left:0; right:0;
+    display:flex;
+    justify-content:center;
+    gap:4px;
+    padding:0 4px;
+  }
+  .lane {
+    flex:1;
+    max-width:120px;
+    position:relative;
+    border-left:1px solid rgba(255,255,255,0.04);
+    border-right:1px solid rgba(255,255,255,0.04);
+    overflow:hidden;
+  }
+  /* Lane glow at bottom */
+  .lane::after {
+    content:'';
+    position:absolute; bottom:0; left:0; right:0;
+    height:15%;
+    pointer-events:none;
+    z-index:1;
+  }
+  .lane[data-color="red"]::after { background:linear-gradient(0deg, var(--lane-red-glow), transparent); }
+  .lane[data-color="blue"]::after { background:linear-gradient(0deg, var(--lane-blue-glow), transparent); }
+  .lane[data-color="green"]::after { background:linear-gradient(0deg, var(--lane-green-glow), transparent); }
+  .lane[data-color="yellow"]::after { background:linear-gradient(0deg, var(--lane-yellow-glow), transparent); }
+
+  /* Hit zone line */
+  .hit-zone {
+    position:absolute;
+    bottom:90px;
+    left:0; right:0;
+    height:3px;
+    z-index:2;
+    opacity:0.5;
+  }
+  .lane[data-color="red"] .hit-zone { background:var(--lane-red); box-shadow:0 0 10px var(--lane-red-glow); }
+  .lane[data-color="blue"] .hit-zone { background:var(--lane-blue); box-shadow:0 0 10px var(--lane-blue-glow); }
+  .lane[data-color="green"] .hit-zone { background:var(--lane-green); box-shadow:0 0 10px var(--lane-green-glow); }
+  .lane[data-color="yellow"] .hit-zone { background:var(--lane-yellow); box-shadow:0 0 10px var(--lane-yellow-glow); }
+
+  /* Buttons at bottom */
+  .lane-btn {
+    position:absolute;
+    bottom:12px;
+    left:50%; transform:translateX(-50%);
+    width:clamp(50px,13vw,80px);
+    height:clamp(50px,13vw,80px);
+    border-radius:50%;
+    border:3px solid rgba(255,255,255,0.3);
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.5rem;
+    cursor:pointer;
+    z-index:5;
+    transition: transform 0.08s, box-shadow 0.08s;
+  }
+  .lane[data-color="red"] .lane-btn { background:var(--lane-red); box-shadow:0 0 15px var(--lane-red-glow); }
+  .lane[data-color="blue"] .lane-btn { background:var(--lane-blue); box-shadow:0 0 15px var(--lane-blue-glow); }
+  .lane[data-color="green"] .lane-btn { background:var(--lane-green); box-shadow:0 0 15px var(--lane-green-glow); }
+  .lane[data-color="yellow"] .lane-btn { background:var(--lane-yellow); box-shadow:0 0 15px var(--lane-yellow-glow); }
+  .lane-btn:active { transform:translateX(-50%) scale(0.88); }
+  .lane-btn.flash {
+    animation: btnFlash 0.2s ease-out;
+  }
+  @keyframes btnFlash {
+    0%{ transform:translateX(-50%) scale(1.15); filter:brightness(1.5); }
+    100%{ transform:translateX(-50%) scale(1); filter:brightness(1); }
+  }
+
+  /* Notes */
+  .note {
+    position:absolute;
+    width:clamp(36px,9vw,56px);
+    height:clamp(36px,9vw,56px);
+    border-radius:50%;
+    left:50%; transform:translateX(-50%);
+    display:flex; align-items:center; justify-content:center;
+    font-size:clamp(1.2rem,3.5vw,1.8rem);
+    z-index:3;
+    will-change:top;
+    transition: transform 0.1s;
+    border:2px solid rgba(255,255,255,0.4);
+  }
+  /* Note coloring is set inline based on the note's OWN color */
+  .note-hit {
+    animation: noteHit 0.3s ease-out forwards;
+  }
+  @keyframes noteHit {
+    0%{ transform:translateX(-50%) scale(1); opacity:1; }
+    50%{ transform:translateX(-50%) scale(1.4); }
+    100%{ transform:translateX(-50%) scale(0); opacity:0; }
+  }
+  .note-miss {
+    animation: noteMiss 0.4s ease-out forwards;
+  }
+  @keyframes noteMiss {
+    0%{ opacity:0.7; }
+    100%{ opacity:0; transform:translateX(-50%) translateY(30px); }
+  }
+
+  /* Streak fire */
+  .streak-banner {
+    position:fixed;
+    top:45%; left:50%; transform:translate(-50%,-50%);
+    font-family:'Fredoka',sans-serif;
+    font-size:clamp(1.8rem,6vw,3.5rem);
+    font-weight:700;
+    pointer-events:none; z-index:50;
+    opacity:0;
+  }
+  .streak-banner.show {
+    animation: streakAnim 1.2s ease-out forwards;
+  }
+  @keyframes streakAnim {
+    0%{ opacity:0; transform:translate(-50%,-50%) scale(0.5); }
+    15%{ opacity:1; transform:translate(-50%,-50%) scale(1.15); }
+    70%{ opacity:1; }
+    100%{ opacity:0; transform:translate(-50%,-60%) scale(0.9); }
+  }
+
+  /* Feedback */
+  .fb {
+    position:absolute; pointer-events:none; z-index:40;
+    font-family:'Fredoka',sans-serif;
+    font-size:1.5rem; font-weight:700;
+    animation: fbUp 0.7s ease-out forwards;
+  }
+  @keyframes fbUp {
+    0%{ opacity:1; transform:translateY(0); }
+    100%{ opacity:0; transform:translateY(-50px); }
+  }
+
+  /* Screen flash */
+  .screen-flash {
+    position:fixed; inset:0;
+    pointer-events:none; z-index:55;
+    animation: flashFade 0.25s ease-out forwards;
+  }
+  @keyframes flashFade { 0%{opacity:1;} 100%{opacity:0;} }
+
+  /* Countdown */
+  #countdown2 {
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.75);
+    display:none; align-items:center; justify-content:center;
+    z-index:150;
+    font-family:'Fredoka',sans-serif;
+    font-size:7rem; font-weight:700;
+    color:var(--accent-gold);
+    text-shadow:0 0 40px rgba(255,211,42,0.6);
+  }
+  #countdown2.active { display:flex; }
+  .cd-num { animation: cdPop 0.7s ease-out; }
+  @keyframes cdPop {
+    0%{ transform:scale(2.5); opacity:0; }
+    40%{ transform:scale(1); opacity:1; }
+    100%{ opacity:1; }
+  }
+
+  /* ============ END SCREEN ============ */
+  #endScreen2 {
+    position:fixed; inset:0;
+    background:linear-gradient(135deg, #0a0a1aee, #1a1040ee);
+    display:none; flex-direction:column;
+    align-items:center; justify-content:center;
+    z-index:200;
+    backdrop-filter:blur(8px);
+  }
+  #endScreen2.active { display:flex; }
+
+  .e-title {
+    font-family:'Fredoka',sans-serif;
+    font-size:clamp(1.8rem,5.5vw,3rem);
+    font-weight:700;
+    color:var(--accent-gold);
+    margin-bottom:0.2em;
+  }
+  .e-sub { font-size:1rem; color:var(--text-dim); margin-bottom:1.8em; }
+
+  .stats-g {
+    display:grid; grid-template-columns:1fr 1fr;
+    gap:0.8em; width:min(88vw,400px); margin-bottom:1.8em;
+  }
+  .st-card {
+    background:rgba(255,255,255,0.06);
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:14px;
+    padding:0.9em; text-align:center;
+  }
+  .st-num { font-family:'Fredoka',sans-serif; font-size:1.8rem; font-weight:700; }
+  .st-lbl { font-size:0.75rem; color:var(--text-dim); margin-top:0.2em; }
+
+  .btn-again {
+    font-family:'Fredoka',sans-serif;
+    font-size:1.2rem; font-weight:700;
+    padding:0.65em 2.2em;
+    border:none; border-radius:60px;
+    background:linear-gradient(135deg, var(--lane-green), #1fb86e);
+    color:white; cursor:pointer;
+    box-shadow:0 5px 20px rgba(46,213,115,0.4);
+  }
+  .btn-again:active { transform:scale(0.95); }
+  .btn-back {
+    font-family:'Fredoka',sans-serif;
+    font-size:0.95rem; font-weight:600;
+    padding:0.5em 1.8em;
+    border:2px solid rgba(255,255,255,0.15); border-radius:60px;
+    background:transparent; color:var(--text-dim);
+    cursor:pointer; margin-top:0.7em;
+  }
+
+  /* Rule overlay */
+  #ruleOverlay {
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.85);
+    display:none; align-items:center; justify-content:center;
+    z-index:160; backdrop-filter:blur(4px);
+  }
+  #ruleOverlay.active { display:flex; }
+  .rule-box {
+    background:var(--bg-panel);
+    border:1px solid rgba(255,255,255,0.1);
+    border-radius:20px;
+    padding:2em 1.8em;
+    width:min(90vw,420px);
+    text-align:center;
+  }
+  .rule-box h2 {
+    font-family:'Fredoka',sans-serif;
+    color:var(--accent-gold); font-size:1.5rem;
+    margin-bottom:0.6em;
+  }
+  .rule-box p {
+    color:var(--text-dim); font-size:0.95rem;
+    line-height:1.7; margin-bottom:1.2em;
+  }
+  .rule-box .rule-highlight {
+    color:var(--accent-pink); font-weight:700;
+  }
+  .rule-box button {
+    font-family:'Fredoka',sans-serif;
+    font-size:1.1rem; font-weight:700;
+    padding:0.6em 2em;
+    border:none; border-radius:40px;
+    background:var(--accent-gold); color:var(--bg-dark);
+    cursor:pointer;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== START ===== -->
+<div id="startScreen">
+  <div class="s-title">🎵 口琴英雄</div>
+  <div class="s-sub">
+    音符從上方掉下來，在到達底部時<br>按下對應顏色的按鈕！<br>跟著節奏，展現你的反應力 🎶
+  </div>
+
+  <div class="preview-harmonica">
+    <div class="preview-cell"></div>
+    <div class="preview-cell"></div>
+    <div class="preview-cell"></div>
+    <div class="preview-cell"></div>
+  </div>
+
+  <div class="settings">
+    <div class="set-row">
+      <span class="set-label">🎹 琴格數量</span>
+      <select id="sLanes">
+        <option value="2">2 格（簡單）</option>
+        <option value="3">3 格</option>
+        <option value="4" selected>4 格（完整）</option>
+      </select>
+    </div>
+    <div class="set-row">
+      <span class="set-label">🚀 音符速度</span>
+      <input type="range" id="sSpeed" min="1" max="3" value="1" step="1">
+      <span class="set-val" id="sSpeedVal">慢</span>
+    </div>
+    <div class="set-row">
+      <span class="set-label">🌀 Stroop 干擾</span>
+      <select id="sStroop">
+        <option value="0">無（顏色一致）</option>
+        <option value="30">低（30% 不一致）</option>
+        <option value="70">高（70% 不一致）</option>
+      </select>
+    </div>
+    <div class="set-row">
+      <span class="set-label">🧠 Stroop 模式</span>
+      <select id="sStroopMode">
+        <option value="position">看位置按（簡單）</option>
+        <option value="color">看音符顏色按（困難）</option>
+      </select>
+    </div>
+    <div class="set-row">
+      <span class="set-label">⏱ 遊戲時間</span>
+      <input type="range" id="sTime" min="60" max="180" value="120" step="30">
+      <span class="set-val" id="sTimeVal">2 分鐘</span>
+    </div>
+  </div>
+
+  <button class="btn-go" id="btnStart2">開始演奏！🎶</button>
+</div>
+
+<!-- Countdown -->
+<div id="countdown2"></div>
+
+<!-- Rule change overlay -->
+<div id="ruleOverlay">
+  <div class="rule-box">
+    <h2 id="ruleTitle">🌀 規則提示</h2>
+    <p id="ruleText"></p>
+    <button id="ruleOk">了解！繼續</button>
+  </div>
+</div>
+
+<!-- ===== GAME ===== -->
+<div id="gameArea2">
+  <div class="hud">
+    <div class="h-item"><div class="h-lbl">得分</div><div class="h-val" id="hScore">0</div></div>
+    <div class="h-item"><div class="h-lbl">🔥 連續</div><div class="h-val" id="hStreak">0</div></div>
+    <div class="h-item"><div class="h-lbl">失誤</div><div class="h-val" id="hMiss">0</div></div>
+    <div class="h-item"><div class="h-lbl">時間</div><div class="h-val" id="hTime">2:00</div></div>
+  </div>
+  <div class="mode-badge" id="modeBadge">看位置按</div>
+  <button class="btn-pause2" id="btnPause2">⏸</button>
+  <div id="laneContainer"></div>
+  <div class="streak-banner" id="streakBanner"></div>
+</div>
+
+<!-- ===== END ===== -->
+<div id="endScreen2">
+  <div class="e-title">🎶 演奏結束！</div>
+  <div class="e-sub" id="endMsg2">好棒！</div>
+  <div class="stats-g">
+    <div class="st-card"><div class="st-num" id="eScore" style="color:var(--accent-gold)">0</div><div class="st-lbl">總得分</div></div>
+    <div class="st-card"><div class="st-num" id="eStreak" style="color:var(--lane-green)">0</div><div class="st-lbl">最高連續</div></div>
+    <div class="st-card"><div class="st-num" id="eHitRate" style="color:var(--lane-blue)">0%</div><div class="st-lbl">命中率</div></div>
+    <div class="st-card"><div class="st-num" id="eMissed" style="color:var(--lane-red)">0</div><div class="st-lbl">漏接</div></div>
+    <div class="st-card"><div class="st-num" id="eWrongHit" style="color:var(--accent-pink)">0</div><div class="st-lbl">按錯</div></div>
+    <div class="st-card"><div class="st-num" id="eStroop" style="color:var(--text-dim)">N/A</div><div class="st-lbl">干擾音符正確率</div></div>
+  </div>
+  <button class="btn-again" id="btnAgain">再來一次 🔄</button>
+  <button class="btn-back" id="btnBack">回到主畫面</button>
+</div>
+
+<script>
+// ===== AUDIO ENGINE =====
+const ACtx = window.AudioContext || window.webkitAudioContext;
+let ac;
+function initAudio() {
+  if (!ac) ac = new ACtx();
+  if (ac.state === 'suspended') ac.resume();
+}
+
+// Harmonica-like tones using triangle + slight vibrato
+const LANE_NOTES = {
+  red:    [523.25, 587.33],   // C5, D5
+  blue:   [659.25, 698.46],   // E5, F5
+  green:  [783.99, 880.00],   // G5, A5
+  yellow: [987.77, 1046.50],  // B5, C6
+};
+
+function playHarmonicaNote(color) {
+  if (!ac) return;
+  const freqs = LANE_NOTES[color] || [523, 587];
+  const f = freqs[Math.floor(Math.random() * freqs.length)];
+
+  // Main tone
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(f, ac.currentTime);
+  // slight vibrato
+  const lfo = ac.createOscillator();
+  const lfoGain = ac.createGain();
+  lfo.frequency.value = 5;
+  lfoGain.gain.value = 3;
+  lfo.connect(lfoGain);
+  lfoGain.connect(osc.frequency);
+  lfo.start();
+
+  gain.gain.setValueAtTime(0.2, ac.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.4);
+  osc.connect(gain);
+  gain.connect(ac.destination);
+  osc.start();
+  osc.stop(ac.currentTime + 0.4);
+  lfo.stop(ac.currentTime + 0.4);
+}
+
+function playTone(freq, dur, type='sine', vol=0.12) {
+  if (!ac) return;
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, ac.currentTime);
+  g.gain.setValueAtTime(vol, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(); o.stop(ac.currentTime + dur);
+}
+
+function sfxWrong() { playTone(180, 0.15, 'sawtooth', 0.12); setTimeout(()=>playTone(140, 0.18, 'sawtooth', 0.1), 80); }
+function sfxMiss() { playTone(280, 0.15, 'triangle', 0.06); }
+function sfxStreak() { [523,659,784,1047].forEach((n,i)=>setTimeout(()=>playTone(n,0.12,'sine',0.15),i*70)); }
+function sfxCountdown() { playTone(440, 0.12, 'square', 0.08); }
+function sfxGo() { playTone(880, 0.18, 'sine', 0.18); setTimeout(()=>playTone(1100, 0.22, 'sine', 0.15), 90); }
+function sfxEnd() { [523,659,784,1047,784,1047].forEach((n,i)=>setTimeout(()=>playTone(n,0.18,'sine',0.12),i*130)); }
+
+// BG music
+let bgI = null;
+const bgSeq = [262,330,392,330,392,523,392,330];
+let bgIdx = 0;
+function startBg() { stopBg(); bgIdx=0; bgI=setInterval(()=>{ if(ac&&ac.state==='running') playTone(bgSeq[bgIdx%bgSeq.length],0.25,'triangle',0.025); bgIdx++; },450); }
+function stopBg() { if(bgI){clearInterval(bgI);bgI=null;} }
+
+// ===== CONSTANTS =====
+const COLORS = ['red','blue','green','yellow'];
+const COLOR_CSS = { red:'var(--lane-red)', blue:'var(--lane-blue)', green:'var(--lane-green)', yellow:'var(--lane-yellow)' };
+const COLOR_GLOW = { red:'var(--lane-red-glow)', blue:'var(--lane-blue-glow)', green:'var(--lane-green-glow)', yellow:'var(--lane-yellow-glow)' };
+
+// ===== STATE =====
+let G = {
+  running:false, paused:false,
+  laneCount:4, speedLevel:1, stroopPct:0, stroopMode:'position',
+  totalTime:120, timeLeft:120,
+  score:0, streak:0, bestStreak:0,
+  hits:0, misses:0, wrongHits:0,
+  totalNotes:0,
+  stroopCorrect:0, stroopTotal:0,
+  notes:[], spawnTimer:null, gameTimer:null, animFrame:null,
+  activeLanes:[],
+};
+
+// DOM
+const $s = document.getElementById('startScreen');
+const $g = document.getElementById('gameArea2');
+const $e = document.getElementById('endScreen2');
+const $cd = document.getElementById('countdown2');
+const $lc = document.getElementById('laneContainer');
+const $sb = document.getElementById('streakBanner');
+const $mb = document.getElementById('modeBadge');
+
+// Settings listeners
+document.getElementById('sSpeed').addEventListener('input', e => {
+  document.getElementById('sSpeedVal').textContent = ['','慢','中','快'][+e.target.value];
+});
+document.getElementById('sTime').addEventListener('input', e => {
+  const s = +e.target.value;
+  document.getElementById('sTimeVal').textContent = s>=60 ? (s/60)+' 分鐘' : s+' 秒';
+});
+
+// ===== BUILD LANES =====
+function buildLanes() {
+  $lc.innerHTML = '';
+  const cols = COLORS.slice(0, G.laneCount);
+  G.activeLanes = cols;
+  cols.forEach((c, i) => {
+    const lane = document.createElement('div');
+    lane.className = 'lane';
+    lane.dataset.color = c;
+    lane.dataset.index = i;
+
+    const hz = document.createElement('div');
+    hz.className = 'hit-zone';
+    lane.appendChild(hz);
+
+    const btn = document.createElement('div');
+    btn.className = 'lane-btn';
+    btn.textContent = '🎵';
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); onLanePress(i); });
+    lane.appendChild(btn);
+
+    $lc.appendChild(lane);
+  });
+}
+
+// ===== START =====
+document.getElementById('btnStart2').addEventListener('click', () => {
+  initAudio();
+  G.laneCount = +document.getElementById('sLanes').value;
+  G.speedLevel = +document.getElementById('sSpeed').value;
+  G.stroopPct = +document.getElementById('sStroop').value;
+  G.stroopMode = document.getElementById('sStroopMode').value;
+  G.totalTime = +document.getElementById('sTime').value;
+  G.timeLeft = G.totalTime;
+  $s.classList.add('hidden');
+  setTimeout(() => doCountdown(), 500);
+});
+
+function doCountdown() {
+  $cd.classList.add('active');
+  let c = 3;
+  $cd.innerHTML = `<span class="cd-num">${c}</span>`;
+  sfxCountdown();
+  const ci = setInterval(() => {
+    c--;
+    if (c > 0) { $cd.innerHTML = `<span class="cd-num">${c}</span>`; sfxCountdown(); }
+    else {
+      $cd.innerHTML = `<span class="cd-num" style="color:var(--lane-green)">GO!</span>`;
+      sfxGo();
+      setTimeout(() => { $cd.classList.remove('active'); startGame(); }, 550);
+      clearInterval(ci);
+    }
+  }, 750);
+}
+
+// ===== GAME =====
+function startGame() {
+  G.running = true; G.paused = false;
+  G.score=0; G.streak=0; G.bestStreak=0;
+  G.hits=0; G.misses=0; G.wrongHits=0;
+  G.totalNotes=0; G.stroopCorrect=0; G.stroopTotal=0;
+  G.notes=[];
+
+  buildLanes();
+  updateHUD();
+
+  // Mode badge
+  if (G.stroopPct > 0) {
+    $mb.textContent = G.stroopMode === 'position' ? '🌀 看位置按' : '🌀 看音符顏色按';
+    $mb.classList.add('stroop');
+  } else {
+    $mb.textContent = '🎵 基本模式';
+    $mb.classList.remove('stroop');
+  }
+
+  $g.classList.add('active');
+  startBg();
+  scheduleSpawn();
+
+  G.gameTimer = setInterval(() => {
+    if (G.paused) return;
+    G.timeLeft--;
+    // Gradual speed increase
+    if (G.timeLeft > 0 && (G.totalTime - G.timeLeft) % 25 === 0) {
+      G.speedLevel = Math.min(G.speedLevel + 0.2, 5);
+    }
+    updateHUD();
+    if (G.timeLeft <= 0) endGame();
+  }, 1000);
+
+  function loop() {
+    if (!G.running) return;
+    if (!G.paused) updateNotes();
+    G.animFrame = requestAnimationFrame(loop);
+  }
+  G.animFrame = requestAnimationFrame(loop);
+}
+
+function getSpawnMs() {
+  const base = 1600 - (G.speedLevel - 1) * 280;
+  return Math.max(base, 500) + Math.random() * 300;
+}
+function getFallPx() {
+  return 1.5 + (G.speedLevel - 1) * 0.55;
+}
+
+function scheduleSpawn() {
+  if (!G.running) return;
+  spawnNote();
+  G.spawnTimer = setTimeout(scheduleSpawn, getSpawnMs());
+}
+
+function spawnNote() {
+  if (G.paused || !G.running) return;
+
+  // Which lane?
+  const laneIdx = Math.floor(Math.random() * G.laneCount);
+  const laneColor = G.activeLanes[laneIdx];
+
+  // Determine note color (Stroop)
+  let noteColor = laneColor;
+  let isStroop = false;
+  if (Math.random() * 100 < G.stroopPct) {
+    // Pick a different color
+    const others = G.activeLanes.filter(c => c !== laneColor);
+    if (others.length > 0) {
+      noteColor = others[Math.floor(Math.random() * others.length)];
+      isStroop = true;
+    }
+  }
+
+  // What's the correct response?
+  // Position mode → press laneColor; Color mode → press noteColor
+  const correctColor = G.stroopMode === 'position' ? laneColor : noteColor;
+
+  G.totalNotes++;
+  if (isStroop) G.stroopTotal++;
+
+  // Create note element
+  const lane = $lc.children[laneIdx];
+  const el = document.createElement('div');
+  el.className = 'note';
+  el.textContent = '♪';
+  el.style.background = COLOR_CSS[noteColor];
+  el.style.boxShadow = `0 0 12px ${COLOR_GLOW[noteColor]}`;
+  el.style.top = '-50px';
+  // If stroop, maybe add a subtle indicator
+  if (isStroop) {
+    el.style.borderColor = 'rgba(255,255,255,0.7)';
+    el.style.borderWidth = '3px';
+  }
+
+  lane.appendChild(el);
+
+  const noteData = {
+    el, laneIdx, laneColor, noteColor, correctColor,
+    isStroop, y: -50, speed: getFallPx(),
+    hit: false, id: Date.now() + Math.random(),
+  };
+  G.notes.push(noteData);
+}
+
+function getHitZoneY() {
+  // Hit zone is at bottom:90px from lane bottom
+  const laneH = $lc.clientHeight;
+  return laneH - 90 - 25; // center of note around hit-zone
+}
+
+function updateNotes() {
+  const hitY = getHitZoneY();
+  const tolerance = 45;
+  const laneH = $lc.clientHeight;
+
+  for (let i = G.notes.length - 1; i >= 0; i--) {
+    const n = G.notes[i];
+    if (n.hit) continue;
+    n.y += n.speed;
+    n.el.style.top = n.y + 'px';
+
+    // Passed bottom
+    if (n.y > laneH + 10) {
+      n.hit = true;
+      G.misses++;
+      G.streak = 0;
+      sfxMiss();
+      n.el.classList.add('note-miss');
+      updateHUD();
+      setTimeout(() => removeNote(n), 400);
+    }
+  }
+}
+
+function onLanePress(laneIdx) {
+  if (G.paused || !G.running) return;
+  const pressedColor = G.activeLanes[laneIdx];
+
+  // Flash button
+  const btn = $lc.children[laneIdx].querySelector('.lane-btn');
+  btn.classList.remove('flash');
+  void btn.offsetWidth;
+  btn.classList.add('flash');
+
+  // Find closest note in ANY lane whose correctColor matches pressedColor
+  const hitY = getHitZoneY();
+  const tolerance = 55;
+  let best = null, bestDist = Infinity;
+
+  for (const n of G.notes) {
+    if (n.hit) continue;
+    if (n.correctColor !== pressedColor) continue;
+    const dist = Math.abs(n.y - hitY);
+    if (dist < tolerance && dist < bestDist) {
+      best = n; bestDist = dist;
+    }
+  }
+
+  if (best) {
+    // HIT!
+    best.hit = true;
+    G.hits++;
+    const bonus = bestDist < 15 ? 15 : bestDist < 30 ? 10 : 5;
+    G.score += bonus + G.streak * 2;
+    G.streak++;
+    if (G.streak > G.bestStreak) G.bestStreak = G.streak;
+    if (best.isStroop) G.stroopCorrect++;
+
+    playHarmonicaNote(best.noteColor);
+    best.el.classList.add('note-hit');
+
+    // Perfect/Great/OK feedback
+    const label = bestDist < 15 ? 'Perfect!' : bestDist < 30 ? 'Great!' : 'OK';
+    const fbColor = bestDist < 15 ? 'var(--accent-gold)' : bestDist < 30 ? 'var(--lane-green)' : 'var(--text-dim)';
+    showFb(best.el, label, fbColor);
+
+    // Streak milestones
+    if (G.streak === 5) showStreak('🔥 連續 5！');
+    else if (G.streak === 10) { showStreak('🔥🔥 超棒連續 10！'); sfxStreak(); }
+    else if (G.streak === 20) { showStreak('⭐ 傳奇 20 連擊！'); sfxStreak(); }
+    else if (G.streak > 0 && G.streak % 10 === 0) { showStreak('🔥 連續 ' + G.streak + '！'); sfxStreak(); }
+
+    setTimeout(() => removeNote(best), 300);
+  } else {
+    // Wrong press (no matching note near hit zone)
+    G.wrongHits++;
+    G.streak = 0;
+    sfxWrong();
+    flashScreen('rgba(255,71,87,0.2)');
+  }
+
+  updateHUD();
+}
+
+function removeNote(n) {
+  if (n.el.parentNode) n.el.parentNode.removeChild(n.el);
+  G.notes = G.notes.filter(x => x.id !== n.id);
+}
+
+function updateHUD() {
+  document.getElementById('hScore').textContent = G.score;
+  document.getElementById('hStreak').textContent = G.streak;
+  document.getElementById('hMiss').textContent = G.misses + G.wrongHits;
+  const m = Math.floor(G.timeLeft / 60);
+  const s = G.timeLeft % 60;
+  document.getElementById('hTime').textContent = m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+function showFb(el, text, color) {
+  const fb = document.createElement('div');
+  fb.className = 'fb';
+  fb.textContent = text;
+  fb.style.color = color;
+  fb.style.left = '50%';
+  fb.style.top = (el.offsetTop - 10) + 'px';
+  fb.style.transform = 'translateX(-50%)';
+  el.parentNode.appendChild(fb);
+  setTimeout(() => fb.remove(), 700);
+}
+
+function showStreak(text) {
+  $sb.textContent = text;
+  $sb.style.color = 'var(--accent-gold)';
+  $sb.style.textShadow = '0 0 30px rgba(255,211,42,0.7)';
+  $sb.classList.remove('show');
+  void $sb.offsetWidth;
+  $sb.classList.add('show');
+  setTimeout(() => $sb.classList.remove('show'), 1300);
+}
+
+function flashScreen(color) {
+  const f = document.createElement('div');
+  f.className = 'screen-flash';
+  f.style.background = color;
+  document.body.appendChild(f);
+  setTimeout(() => f.remove(), 250);
+}
+
+// Pause
+document.getElementById('btnPause2').addEventListener('click', () => {
+  G.paused = !G.paused;
+  document.getElementById('btnPause2').textContent = G.paused ? '▶' : '⏸';
+  if (G.paused) stopBg(); else startBg();
+});
+
+// ===== END =====
+function endGame() {
+  G.running = false;
+  clearInterval(G.gameTimer);
+  clearTimeout(G.spawnTimer);
+  cancelAnimationFrame(G.animFrame);
+  stopBg(); sfxEnd();
+
+  G.notes.forEach(n => { if (n.el.parentNode) n.el.parentNode.removeChild(n.el); });
+  G.notes = [];
+
+  const hitRate = G.totalNotes > 0 ? Math.round((G.hits / G.totalNotes) * 100) : 0;
+  const stroopRate = G.stroopTotal > 0 ? Math.round((G.stroopCorrect / G.stroopTotal) * 100) : 0;
+
+  document.getElementById('eScore').textContent = G.score;
+  document.getElementById('eStreak').textContent = G.bestStreak;
+  document.getElementById('eHitRate').textContent = hitRate + '%';
+  document.getElementById('eMissed').textContent = G.misses;
+  document.getElementById('eWrongHit').textContent = G.wrongHits;
+  document.getElementById('eStroop').textContent = G.stroopTotal > 0 ? stroopRate + '%' : 'N/A';
+
+  let msg = '完成演奏！';
+  if (hitRate >= 85) msg = '太厲害了！節奏感超強！🌟';
+  else if (hitRate >= 60) msg = '表現得不錯！繼續練習會更棒！💪';
+  else msg = '好的開始！每次練習都會進步的！😊';
+  document.getElementById('endMsg2').textContent = msg;
+
+  setTimeout(() => {
+    $g.classList.remove('active');
+    $e.classList.add('active');
+  }, 500);
+}
+
+document.getElementById('btnAgain').addEventListener('click', () => {
+  initAudio();
+  $e.classList.remove('active');
+  G.timeLeft = G.totalTime;
+  doCountdown();
+});
+document.getElementById('btnBack').addEventListener('click', () => {
+  $e.classList.remove('active');
+  $s.classList.remove('hidden');
+});
+</script>
+</body>
+</html>
